@@ -16,6 +16,10 @@ func main() {
 		}
 		cmd = cmd[:len(cmd)-1] // 除去换行符
 
+		if cmd == "exit" {
+			return
+		}
+
 		fmt.Printf("%s: command not found\n", cmd)
 	}
 }
