@@ -19,7 +19,11 @@ func main() {
 		if cmd == "exit" {
 			return
 		}
+		if cmd[:4] == "echo" {
+			fmt.Println(cmd[5:])
+		} else {
+			fmt.Printf("%s: command not found\n", cmd)
+		}
 
-		fmt.Printf("%s: command not found\n", cmd)
 	}
 }
