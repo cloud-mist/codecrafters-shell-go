@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 )
@@ -44,11 +45,20 @@ func main() {
 			}
 
 			arg := tmp[1]
+
+			//  如果是内建命令
 			if slices.Contains(builtin, arg) {
 				fmt.Printf("%s is a shell builtin\n", arg)
+				continue
+			}
+
+			// 从PATH里找
+			if fullpath, err := exec.LookPath(arg); err == nil {
+				fmt.Printf("%s is %s\n", arg, fullpath)
 			} else {
 				fmt.Printf("%s: not found\n", arg)
 			}
+
 		default:
 			fmt.Printf("%s: command not found\n", command)
 		}
