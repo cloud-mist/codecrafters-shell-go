@@ -7,10 +7,12 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+
+	"github.com/pkg/errors"
 )
 
 var (
-	builtin = []string{"echo", "exit", "type", "pwd"}
+	builtin = []string{"echo", "exit", "type", "pwd", "cd"}
 )
 
 func main() {
@@ -24,12 +26,13 @@ func main() {
 		}
 
 		cmd := scanner.Text()
+
+		tmp := strings.Fields(cmd)
 		// 处理是空的情况
-		if cmd == "" {
+		if len(tmp) == 0 {
 			continue
 		}
 
-		tmp := strings.Split(cmd, " ")
 		command := tmp[0]
 
 		if command == "exit" {
@@ -46,21 +49,33 @@ func main() {
 
 			arg := tmp[1]
 
-			//  如果是内建命令
 			if slices.Contains(builtin, arg) {
+				// 如果是内建命令
 				fmt.Printf("%s is a shell builtin\n", arg)
 				continue
-			}
-
-			// 从PATH里找
-			if fullpath, err := exec.LookPath(arg); err == nil {
+			} else if fullpath, err := exec.LookPath(arg); err == nil {
+				// 如果不是，但能从PATH找到
 				fmt.Printf("%s is %s\n", arg, fullpath)
 			} else {
+				// PATH也找不到
 				fmt.Printf("%s: not found\n", arg)
 			}
 		case "pwd":
 			dir, _ := os.Getwd()
 			fmt.Println(dir)
+		case "cd":
+			path := ""
+			if len(tmp) < 2 || tmp[1] == "~" {
+				// 如果是cd 或者是cd ～，回到家目录
+				path, _ = os.UserHomeDir()
+			} else {
+				path = tmp[1]
+
+			}
+			err := os.Chdir(path)
+			if err != nil {
+				fmt.Printf("cd: %s: No such file or directory\n", path)
+			}
 		default:
 			execExternal(tmp)
 		}
@@ -69,13 +84,13 @@ func main() {
 
 // 执行外部命令
 func execExternal(cmd []string) {
-	exec := exec.Command(cmd[0], cmd[1:]...)
-	exec.Stdout = os.Stdout
-	exec.Stdin = os.Stdin
-	exec.Stderr = os.Stderr
+	c := exec.Command(cmd[0], cmd[1:]...)
+	c.Stdout = os.Stdout
+	c.Stdin = os.Stdin
+	c.Stderr = os.Stderr
 
-	if err := exec.Run(); err != nil {
-		if strings.Contains(err.Error(), "not found") {
+	if err := c.Run(); err != nil {
+		if errors.Is(err, exec.ErrNotFound) {
 			fmt.Printf("%s: command not found\n", cmd[0])
 		}
 	}
