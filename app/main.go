@@ -8,12 +8,14 @@ import (
 )
 
 func main() {
-	fmt.Printf("$ ")
-	cmd, err := bufio.NewReader(os.Stdin).ReadString('\n')
-	if err != nil {
-		log.Fatal(err)
-	}
-	cmd = cmd[:len(cmd)-1] // 除去换行符
+	for {
+		fmt.Printf("$ ")
+		cmd, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil {
+			log.Fatal(err)
+		}
+		cmd = cmd[:len(cmd)-1] // 除去换行符
 
-	fmt.Printf("%s: command not found\n", cmd)
+		fmt.Printf("%s: command not found\n", cmd)
+	}
 }
