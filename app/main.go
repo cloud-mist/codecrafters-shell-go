@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	builtin = []string{"echo", "exit", "type"}
+	builtin = []string{"echo", "exit", "type", "pwd"}
 )
 
 func main() {
@@ -58,7 +58,9 @@ func main() {
 			} else {
 				fmt.Printf("%s: not found\n", arg)
 			}
-
+		case "pwd":
+			dir, _ := os.Getwd()
+			fmt.Println(dir)
 		default:
 			execExternal(tmp)
 		}
