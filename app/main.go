@@ -17,7 +17,7 @@ func main() {
 	scanner := bufio.NewScanner(os.Stdin)
 
 	for {
-		fmt.Printf("$ ")
+		fmt.Print("$ ")
 
 		if !scanner.Scan() {
 			break
@@ -60,7 +60,21 @@ func main() {
 			}
 
 		default:
-			fmt.Printf("%s: command not found\n", command)
+			execExternal(tmp)
+		}
+	}
+}
+
+// 执行外部命令
+func execExternal(cmd []string) {
+	exec := exec.Command(cmd[0], cmd[1:]...)
+	exec.Stdout = os.Stdout
+	exec.Stdin = os.Stdin
+	exec.Stderr = os.Stderr
+
+	if err := exec.Run(); err != nil {
+		if strings.Contains(err.Error(), "not found") {
+			fmt.Printf("%s: command not found\n", cmd[0])
 		}
 	}
 }
