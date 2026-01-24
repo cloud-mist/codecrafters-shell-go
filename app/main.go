@@ -40,7 +40,7 @@ func main() {
 
 		switch command {
 		case "echo":
-			if slices.Contains(tmp, ">") || slices.Contains(tmp, "1>") {
+			if slices.Contains(tmp, ">") || slices.Contains(tmp, "1>") || slices.Contains(tmp, "2>") {
 				execExternal(tmp)
 				continue
 			} else {
@@ -91,12 +91,18 @@ func execExternal(cmd []string) {
 	// <<<
 	var outfile string
 	var args []string
-	R := false
+	RDOut := false
+	RDErr := false
 
 	for i := 1; i < len(cmd); i++ {
 		if cmd[i] == ">" || cmd[i] == "1>" {
 			outfile = cmd[i+1]
-			R = true
+			RDOut = true
+			break
+
+		} else if cmd[i] == "2>" {
+			outfile = cmd[i+1]
+			RDErr = true
 			break
 		} else {
 			args = append(args, cmd[i])
@@ -104,16 +110,25 @@ func execExternal(cmd []string) {
 	}
 
 	c := exec.Command(cmd[0], args...)
-	if R {
-		R = false
+	if RDOut {
+		RDOut = false
 		file, _ := os.OpenFile(outfile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
 		defer file.Close()
 		c.Stdout = file
 	} else {
 		c.Stdout = os.Stdout
 	}
+
+	if RDErr {
+		RDErr = false
+		file, _ := os.OpenFile(outfile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+		defer file.Close()
+		c.Stderr = file
+	} else {
+		c.Stderr = os.Stderr
+	}
+
 	c.Stdin = os.Stdin
-	c.Stderr = os.Stderr
 
 	if err := c.Run(); err != nil {
 		if errors.Is(err, exec.ErrNotFound) {
