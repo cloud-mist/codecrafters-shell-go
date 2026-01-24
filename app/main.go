@@ -40,7 +40,12 @@ func main() {
 
 		switch command {
 		case "echo":
-			fmt.Println(strings.Join(tmp[1:], " "))
+			if slices.Contains(tmp, ">") || slices.Contains(tmp, "1>") {
+				execExternal(tmp)
+				continue
+			} else {
+				fmt.Println(strings.Join(tmp[1:], " "))
+			}
 		case "type":
 			if len(tmp) < 2 {
 				continue
@@ -84,8 +89,29 @@ func main() {
 // 执行外部命令
 func execExternal(cmd []string) {
 	// <<<
-	c := exec.Command(cmd[0], cmd[1:]...)
-	c.Stdout = os.Stdout
+	var outfile string
+	var args []string
+	R := false
+
+	for i := 1; i < len(cmd); i++ {
+		if cmd[i] == ">" || cmd[i] == "1>" {
+			outfile = cmd[i+1]
+			R = true
+			break
+		} else {
+			args = append(args, cmd[i])
+		}
+	}
+
+	c := exec.Command(cmd[0], args...)
+	if R {
+		R = false
+		file, _ := os.OpenFile(outfile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+		defer file.Close()
+		c.Stdout = file
+	} else {
+		c.Stdout = os.Stdout
+	}
 	c.Stdin = os.Stdin
 	c.Stderr = os.Stderr
 
