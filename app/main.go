@@ -102,15 +102,21 @@ func parseArgs(input string) (res []string) {
 	// <<<
 	var cur strings.Builder
 	singleQuote := false
+	doubleQuote := false
 
 	for i := range len(input) {
 		ch := input[i]
-		if ch == '\'' { // 切换引号状态状态
+		if ch == '\'' && !doubleQuote { // 切换引号状态状态
 			singleQuote = !singleQuote
 			continue
 		}
 
-		if ch == ' ' && !singleQuote {
+		if ch == '"' && !singleQuote {
+			doubleQuote = !doubleQuote
+			continue
+		}
+
+		if ch == ' ' && !singleQuote && !doubleQuote {
 			// 没有进入单引号状态并且是一个空格时,把内容存储，并把cur置为空
 			if cur.Len() > 0 {
 				res = append(res, cur.String())
