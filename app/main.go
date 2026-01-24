@@ -27,8 +27,7 @@ func main() {
 
 		cmd := scanner.Text()
 
-		tmp := strings.Fields(cmd)
-		// 处理是空的情况
+		tmp := parseArgs(cmd)
 		if len(tmp) == 0 {
 			continue
 		}
@@ -84,6 +83,7 @@ func main() {
 
 // 执行外部命令
 func execExternal(cmd []string) {
+	// <<<
 	c := exec.Command(cmd[0], cmd[1:]...)
 	c.Stdout = os.Stdout
 	c.Stdin = os.Stdin
@@ -94,4 +94,37 @@ func execExternal(cmd []string) {
 			fmt.Printf("%s: command not found\n", cmd[0])
 		}
 	}
+	// >>>
+}
+
+// 解析器
+func parseArgs(input string) (res []string) {
+	// <<<
+	var cur strings.Builder
+	singleQuote := false
+
+	for i := range len(input) {
+		ch := input[i]
+		if ch == '\'' { // 切换引号状态状态
+			singleQuote = !singleQuote
+			continue
+		}
+
+		if ch == ' ' && !singleQuote {
+			// 没有进入单引号状态并且是一个空格时,把内容存储，并把cur置为空
+			if cur.Len() > 0 {
+				res = append(res, cur.String())
+				cur.Reset()
+			}
+		} else {
+			cur.WriteByte(ch)
+		}
+	}
+
+	if cur.Len() > 0 {
+		res = append(res, cur.String())
+	}
+
+	return
+	// >>>
 }
