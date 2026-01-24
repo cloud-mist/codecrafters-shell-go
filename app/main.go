@@ -41,7 +41,7 @@ func main() {
 		switch command {
 		case "echo":
 			if slices.ContainsFunc(tmp, func(s string) bool {
-				return s == ">" || s == "1>" || s == "2>" || s == ">>" || s == "1>>"
+				return s == ">" || s == "1>" || s == "2>" || s == ">>" || s == "1>>" || s == "2>>"
 			}) {
 				execExternal(tmp)
 				continue
@@ -93,26 +93,32 @@ func execExternal(cmd []string) {
 	// <<<
 	var args []string
 	var stdoutFile, stderrFile string
-	var flag1, flag2 int
+
+	flag1 := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+	flag2 := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 
 	for i := 1; i < len(cmd); i++ {
 		switch cmd[i] {
 		case ">", "1>":
 			if i+1 < len(cmd) {
 				stdoutFile = cmd[i+1]
-				flag1 = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 				i++
 			}
 		case "2>":
 			if i+1 < len(cmd) {
 				stderrFile = cmd[i+1]
-				flag2 = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 				i++
 			}
 		case ">>", "1>>":
 			if i+1 < len(cmd) {
 				stdoutFile = cmd[i+1]
 				flag1 = os.O_WRONLY | os.O_CREATE | os.O_APPEND
+				i++
+			}
+		case "2>>":
+			if i+1 < len(cmd) {
+				stderrFile = cmd[i+1]
+				flag2 = os.O_WRONLY | os.O_CREATE | os.O_APPEND
 				i++
 			}
 		default:
