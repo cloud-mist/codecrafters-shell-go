@@ -40,7 +40,9 @@ func main() {
 
 		switch command {
 		case "echo":
-			if slices.Contains(tmp, ">") || slices.Contains(tmp, "1>") || slices.Contains(tmp, "2>") {
+			if slices.ContainsFunc(tmp, func(s string) bool {
+				return s == ">" || s == "1>" || s == "2>" || s == ">>" || s == "1>>"
+			}) {
 				execExternal(tmp)
 				continue
 			} else {
@@ -90,7 +92,7 @@ func main() {
 func execExternal(cmd []string) {
 	// <<<
 	var args []string
-	var stdoutFile, StderrFile string
+	var stdoutFile, stderrFile string
 	var flag1, flag2 int
 
 	for i := 1; i < len(cmd); i++ {
@@ -103,14 +105,14 @@ func execExternal(cmd []string) {
 			}
 		case "2>":
 			if i+1 < len(cmd) {
-				StderrFile = cmd[i+1]
+				stderrFile = cmd[i+1]
 				flag2 = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 				i++
 			}
 		case ">>", "1>>":
 			if i+1 < len(cmd) {
 				stdoutFile = cmd[i+1]
-				flag1 = os.O_WRONLY | os.O_APPEND
+				flag1 = os.O_WRONLY | os.O_CREATE | os.O_APPEND
 				i++
 			}
 		default:
@@ -128,8 +130,8 @@ func execExternal(cmd []string) {
 		c.Stdout = os.Stdout
 	}
 
-	if StderrFile != "" {
-		file, _ := os.OpenFile(StderrFile, flag2, 0644)
+	if stderrFile != "" {
+		file, _ := os.OpenFile(stderrFile, flag2, 0644)
 		defer file.Close()
 		c.Stderr = file
 	} else {
