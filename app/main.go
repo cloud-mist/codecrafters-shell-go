@@ -89,39 +89,38 @@ func main() {
 // 执行外部命令
 func execExternal(cmd []string) {
 	// <<<
-	var outfile string
 	var args []string
-	RDOut := false
-	RDErr := false
+	var stdoutFile, StderrFile string
 
 	for i := 1; i < len(cmd); i++ {
-		if cmd[i] == ">" || cmd[i] == "1>" {
-			outfile = cmd[i+1]
-			RDOut = true
-			break
-
-		} else if cmd[i] == "2>" {
-			outfile = cmd[i+1]
-			RDErr = true
-			break
-		} else {
+		switch cmd[i] {
+		case ">", "1>":
+			if i+1 < len(cmd) {
+				stdoutFile = cmd[i+1]
+				i++
+			}
+		case "2>":
+			if i+1 < len(cmd) {
+				StderrFile = cmd[i+1]
+				i++
+			}
+		default:
 			args = append(args, cmd[i])
 		}
 	}
 
 	c := exec.Command(cmd[0], args...)
-	if RDOut {
-		RDOut = false
-		file, _ := os.OpenFile(outfile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+
+	if stdoutFile != "" {
+		file, _ := os.OpenFile(stdoutFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
 		defer file.Close()
 		c.Stdout = file
 	} else {
 		c.Stdout = os.Stdout
 	}
 
-	if RDErr {
-		RDErr = false
-		file, _ := os.OpenFile(outfile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+	if StderrFile != "" {
+		file, _ := os.OpenFile(StderrFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
 		defer file.Close()
 		c.Stderr = file
 	} else {
