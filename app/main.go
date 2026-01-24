@@ -91,17 +91,26 @@ func execExternal(cmd []string) {
 	// <<<
 	var args []string
 	var stdoutFile, StderrFile string
+	var flag1, flag2 int
 
 	for i := 1; i < len(cmd); i++ {
 		switch cmd[i] {
 		case ">", "1>":
 			if i+1 < len(cmd) {
 				stdoutFile = cmd[i+1]
+				flag1 = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 				i++
 			}
 		case "2>":
 			if i+1 < len(cmd) {
 				StderrFile = cmd[i+1]
+				flag2 = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+				i++
+			}
+		case ">>", "1>>":
+			if i+1 < len(cmd) {
+				stdoutFile = cmd[i+1]
+				flag1 = os.O_WRONLY | os.O_APPEND
 				i++
 			}
 		default:
@@ -112,7 +121,7 @@ func execExternal(cmd []string) {
 	c := exec.Command(cmd[0], args...)
 
 	if stdoutFile != "" {
-		file, _ := os.OpenFile(stdoutFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+		file, _ := os.OpenFile(stdoutFile, flag1, 0644)
 		defer file.Close()
 		c.Stdout = file
 	} else {
@@ -120,7 +129,7 @@ func execExternal(cmd []string) {
 	}
 
 	if StderrFile != "" {
-		file, _ := os.OpenFile(StderrFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+		file, _ := os.OpenFile(StderrFile, flag2, 0644)
 		defer file.Close()
 		c.Stderr = file
 	} else {
