@@ -103,9 +103,22 @@ func parseArgs(input string) (res []string) {
 	var cur strings.Builder
 	singleQuote := false
 	doubleQuote := false
+	backslash := false
 
 	for i := range len(input) {
 		ch := input[i]
+
+		if backslash { // 如果之前是\，那么这个字符就原样存
+			cur.WriteByte(ch)
+			backslash = false
+			continue
+		}
+
+		if ch == '\\' && !singleQuote { // 如果现在是\, 那么将其状态置为true,单引号内不转义
+			backslash = true
+			continue
+		}
+
 		if ch == '\'' && !doubleQuote { // 切换引号状态状态
 			singleQuote = !singleQuote
 			continue
@@ -116,13 +129,19 @@ func parseArgs(input string) (res []string) {
 			continue
 		}
 
+		if ch == '\\' && !singleQuote && !doubleQuote {
+			backslash = !backslash
+			continue
+		}
+
 		if ch == ' ' && !singleQuote && !doubleQuote {
-			// 没有进入单引号状态并且是一个空格时,把内容存储，并把cur置为空
+			// 没有进入引号状态并且是一个空格时,把内容存储，并把cur置为空
 			if cur.Len() > 0 {
 				res = append(res, cur.String())
 				cur.Reset()
 			}
 		} else {
+			// 其他情况,原样存储
 			cur.WriteByte(ch)
 		}
 	}
