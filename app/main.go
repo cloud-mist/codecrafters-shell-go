@@ -114,8 +114,21 @@ func parseArgs(input string) (res []string) {
 			continue
 		}
 
-		if ch == '\\' && !singleQuote { // 如果现在是\, 那么将其状态置为true,单引号内不转义
-			backslash = true
+		if ch == '\\' {
+			if singleQuote {
+				cur.WriteByte(ch)
+			} else if doubleQuote {
+				if i+1 < len(input) {
+					nextch := input[i+1]
+					if nextch == '"' || nextch == '\\' || nextch == '$' || nextch == '`' { // 双引号内这几种情况转义
+						backslash = true
+						continue
+					}
+				}
+				cur.WriteByte(ch)
+			} else {
+				backslash = true
+			}
 			continue
 		}
 
@@ -126,11 +139,6 @@ func parseArgs(input string) (res []string) {
 
 		if ch == '"' && !singleQuote {
 			doubleQuote = !doubleQuote
-			continue
-		}
-
-		if ch == '\\' && !singleQuote && !doubleQuote {
-			backslash = !backslash
 			continue
 		}
 
